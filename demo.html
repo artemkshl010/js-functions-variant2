@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>Practice 04 — Functions Demo</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #0d1117; color: #e6edf3; padding: 2rem; }
+  h1 { color: #58a6ff; margin-bottom: 1.5rem; font-size: 1.6rem; }
+  .section { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 1.25rem; margin-bottom: 1rem; }
+  .section h2 { color: #f0883e; margin-bottom: .75rem; font-size: 1rem; }
+  .row { display: flex; gap: 1rem; align-items: center; margin-bottom: .4rem; }
+  .label { color: #8b949e; min-width: 260px; font-size: .9rem; }
+  .result { color: #3fb950; font-weight: 600; }
+  .bench { background: #21262d; border-radius: 6px; padding: .75rem; font-size: .85rem; }
+  .bench span { color: #58a6ff; }
+  .fast { color: #3fb950; } .slow { color: #f85149; }
+</style>
+</head>
+<body>
+<h1>Practice 04: Функції — Варіант 2: Number Utilities</h1>
+
+<div class="section">
+  <h2>1. Memoize — кешування результатів</h2>
+  <div id="memo"></div>
+</div>
+<div class="section">
+  <h2>2. Fibonacci — рекурсивний vs мемоізований</h2>
+  <div class="bench" id="bench"></div>
+</div>
+<div class="section">
+  <h2>3. Factorial — рекурсивний</h2>
+  <div id="fact"></div>
+</div>
+<div class="section">
+  <h2>4. isPrime — перевірка простих чисел</h2>
+  <div id="prime"></div>
+</div>
+<div class="section">
+  <h2>5. Range & Clamp</h2>
+  <div id="range"></div>
+</div>
+
+<script>
+const memoize = (fn) => {
+  const cache = new Map();
+  return (...args) => {
+    const k = JSON.stringify(args);
+    if (cache.has(k)) return cache.get(k);
+    const r = fn(...args);
+    cache.set(k, r);
+    return r;
+  };
+};
+
+const fibRec = (n) => n <= 1 ? n : fibRec(n-1) + fibRec(n-2);
+const fibMemo = memoize((n) => n <= 1 ? n : fibMemo(n-1) + fibMemo(n-2));
+const factorial = (n) => n === 0 ? 1 : n * factorial(n-1);
+const isPrime = (n) => {
+  if (n < 2) return false; if (n===2) return true; if (n%2===0) return false;
+  for (let i=3; i*i<=n; i+=2) if (n%i===0) return false;
+  return true;
+};
+const range = (s,e,step=1) => {
+  const r=[]; if(step>0){for(let i=s;i<e;i+=step)r.push(i);}else{for(let i=s;i>e;i+=step)r.push(i);}return r;
+};
+const clamp = (v,mn,mx) => Math.min(Math.max(v,mn),mx);
+
+const row = (l,v) => `<div class="row"><span class="label">${l}</span><span class="result">${v}</span></div>`;
+
+// Memo demo
+let calls = 0;
+const expFn = memoize(x => { calls++; return x * x; });
+expFn(5); expFn(5); expFn(7);
+document.getElementById('memo').innerHTML =
+  row('expFn(5) × 2 calls', `${expFn(5)} (функцію викликано ${calls} раз — кеш працює ✓)`);
+
+// Fibonacci benchmark
+const N = 35;
+const t1 = performance.now(); fibRec(N); const recMs = (performance.now()-t1).toFixed(2);
+const t2 = performance.now(); fibMemo(N); const memoMs = (performance.now()-t2).toFixed(2);
+const speedup = (recMs / Math.max(memoMs, 0.01)).toFixed(0);
+document.getElementById('bench').innerHTML = `
+  fibonacci(${N}) = <span>${fibMemo(N)}</span><br>
+  <span class="slow">Рекурсивний: ${recMs} мс</span><br>
+  <span class="fast">Мемоізований: ${memoMs} мс</span><br>
+  Прискорення: <span>${speedup}x</span>
+`;
+
+// Factorial
+[0,1,5,10].forEach(n => {
+  document.getElementById('fact').innerHTML += row(`${n}!`, factorial(n).toLocaleString());
+});
+
+// isPrime
+[1,2,3,4,17,18,97,100].forEach(n => {
+  document.getElementById('prime').innerHTML += row(`isPrime(${n})`, isPrime(n) ? '✓ prime' : '✗ not prime');
+});
+
+// Range & Clamp
+document.getElementById('range').innerHTML =
+  row('range(0, 10, 2)', JSON.stringify(range(0,10,2))) +
+  row('range(5, 0, -1)', JSON.stringify(range(5,0,-1))) +
+  row('clamp(-5, 0, 10)', clamp(-5,0,10)) +
+  row('clamp(15, 0, 10)', clamp(15,0,10)) +
+  row('clamp(5, 0, 10)', clamp(5,0,10));
+</script>
+</body>
+</html>
